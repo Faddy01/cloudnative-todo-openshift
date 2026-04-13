@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudtasks
+  namespace: fawad-dev
+  labels:
+    app: cloudtasks
+    version: "1.0"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: cloudtasks
+  template:
+    metadata:
+      labels:
+        app: cloudtasks
+    spec:
+      containers:
+        - name: cloudtasks
+          image: quay.io/YOUR_QUAY_USERNAME/cloudtasks:latest
+          ports:
+            - containerPort: 5000
+          env:
+            - name: PORT
+              value: "5000"
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "100m"
+            limits:
+              memory: "128Mi"
+              cpu: "250m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001

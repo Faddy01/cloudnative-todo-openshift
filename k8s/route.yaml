@@ -1,0 +1,16 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: cloudtasks
+  namespace: fawad-dev
+  labels:
+    app: cloudtasks
+spec:
+  to:
+    kind: Service
+    name: cloudtasks
+  port:
+    targetPort: 5000
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudTasks — OpenShift To-Do App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #EE0000;
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --surface2: #1f1f1f;
+      --border: rgba(255,255,255,0.08);
+      --text: #f0f0f0;
+      --muted: #888;
+      --green: #22c55e;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .logo {
+      width: 36px; height: 36px;
+      background: var(--red);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700; color: #fff;
+    }
+
+    .brand-name { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+    .brand-sub { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+    .status {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; font-family: 'JetBrains Mono', monospace;
+      color: var(--green);
+      background: rgba(34,197,94,0.1);
+      padding: 5px 12px; border-radius: 20px;
+    }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    main { flex: 1; max-width: 700px; width: 100%; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.5rem; }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem; text-align: center;
+    }
+
+    .stat-n { font-size: 28px; font-weight: 700; line-height: 1; }
+    .stat-l { font-size: 11px; font-family: 'JetBrains Mono', monospace; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .input-row { display: flex; gap: 8px; margin-bottom: 1rem; }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      padding: 11px 16px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus { border-color: var(--red); }
+    input::placeholder { color: var(--muted); }
+
+    select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 11px 10px;
+      outline: none;
+      cursor: pointer;
+      min-width: 85px;
+    }
+
+    .add-btn {
+      background: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 11px 20px;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .add-btn:hover { opacity: 0.85; }
+    .add-btn:active { transform: scale(0.97); }
+
+    .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+
+    .f-btn {
+      padding: 5px 14px;
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .f-btn.active { background: var(--red); border-color: var(--red); color: #fff; }
+
+    .task-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .task-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 13px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      transition: border-color 0.15s, opacity 0.2s;
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+
+    .task-item:hover { border-color: rgba(255,255,255,0.15); }
+    .task-item.done { opacity: 0.45; }
+
+    .check {
+      width: 20px; height: 20px;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+      background: transparent;
+    }
+
+    .check.checked { background: var(--green); border-color: var(--green); }
+
+    .task-text { flex: 1; font-size: 14px; line-height: 1.4; }
+    .task-item.done .task-text { text-decoration: line-through; color: var(--muted); }
+
+    .badge {
+      font-size: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 3px 9px;
+      border-radius: 10px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .p-high { background: rgba(220,38,38,0.15); color: #f87171; }
+    .p-med  { background: rgba(234,179,8,0.15);  color: #fbbf24; }
+    .p-low  { background: rgba(34,197,94,0.15);  color: #4ade80; }
+
+    .del-btn {
+      width: 26px; height: 26px;
+      background: transparent; border: none;
+      color: var(--muted); cursor: pointer;
+      border-radius: 5px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .del-btn:hover { color: var(--red); background: rgba(238,0,0,0.1); }
+
+    .empty { text-align:center; padding:3rem 1rem; color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:13px; }
+
+    footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 1.5rem; padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .pod-info { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); display:flex; flex-direction:column; gap:3px; }
+
+    .clear-btn {
+      background: transparent; border: none;
+      color: var(--muted); cursor: pointer;
+      font-family: 'JetBrains Mono', monospace; font-size: 11px;
+      padding: 5px 10px; border-radius: 6px;
+      transition: color 0.15s;
+    }
+
+    .clear-btn:hover { color: var(--red); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">C</div>
+    <div>
+      <div class="brand-name">CloudTasks</div>
+      <div class="brand-sub">deployed on OpenShift</div>
+    </div>
+  </div>
+  <div class="status">
+    <div class="dot"></div>
+    pod running
+  </div>
+</header>
+
+<main>
+  <div class="stats">
+    <div class="stat"><div class="stat-n" id="sTotal">0</div><div class="stat-l">total</div></div>
+    <div class="stat"><div class="stat-n" id="sPending" style="color:var(--red)">0</div><div class="stat-l">pending</div></div>
+    <div class="stat"><div class="stat-n" id="sDone" style="color:var(--green)">0</div><div class="stat-l">done</div></div>
+  </div>
+
+  <div class="input-row">
+    <input type="text" id="taskInput" placeholder="New task..." maxlength="80" />
+    <select id="prioritySelect">
+      <option value="high">! high</option>
+      <option value="med" selected>~ med</option>
+      <option value="low">· low</option>
+    </select>
+    <button class="add-btn" id="addBtn">+ Deploy</button>
+  </div>
+
+  <div class="filters" id="filters">
+    <button class="f-btn active" data-filter="all">all</button>
+    <button class="f-btn" data-filter="pending">pending</button>
+    <button class="f-btn" data-filter="done">done</button>
+    <button class="f-btn" data-filter="high">! high</button>
+    <button class="f-btn" data-filter="med">~ med</button>
+    <button class="f-btn" data-filter="low">· low</button>
+  </div>
+
+  <div class="task-list" id="taskList"></div>
+
+  <footer>
+    <div class="pod-info">
+      <span>pod: cloudtasks-7f9b4d-xk2p1</span>
+      <span>namespace: fawad-dev | replicas: 3/3</span>
+    </div>
+    <button class="clear-btn" id="clearDone">clear done</button>
+  </footer>
+</main>
+
+<script>
+  const API = '/api/tasks';
+  let tasks = [], filter = 'all';
+
+  async function load() {
+    try {
+      const r = await fetch(API);
+      tasks = await r.json();
+    } catch {
+      tasks = [
+        {id:'1',text:'Set up Dockerfile for app container',priority:'high',done:true},
+        {id:'2',text:'Write Kubernetes Deployment YAML',priority:'high',done:false},
+        {id:'3',text:'Configure OpenShift Route for external access',priority:'med',done:false},
+        {id:'4',text:'Add GitHub Actions CI/CD pipeline',priority:'med',done:false},
+        {id:'5',text:'Push image to Quay.io registry',priority:'low',done:false},
+      ];
+    }
+    render();
+  }
+
+  async function addTask() {
+    const text = document.getElementById('taskInput').value.trim();
+    const priority = document.getElementById('prioritySelect').value;
+    if (!text) return;
+    try {
+      const r = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text,priority}) });
+      const t = await r.json();
+      tasks.unshift(t);
+    } catch {
+      tasks.unshift({id: Date.now()+'', text, priority, done:false});
+    }
+    document.getElementById('taskInput').value = '';
+    render();
+  }
+
+  async function toggleTask(id) {
+    const t = tasks.find(x=>x.id===id);
+    if (!t) return;
+    t.done = !t.done;
+    try { await fetch(`${API}/${id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({done:t.done})}); } catch {}
+    render();
+  }
+
+  async function deleteTask(id) {
+    tasks = tasks.filter(x=>x.id!==id);
+    try { await fetch(`${API}/${id}`, {method:'DELETE'}); } catch {}
+    render();
+  }
+
+  function badgeClass(p) { return p==='high'?'p-high':p==='med'?'p-med':'p-low'; }
+  function badgeLabel(p) { return p==='high'?'! high':p==='med'?'~ med':'· low'; }
+
+  function render() {
+    const filtered = tasks.filter(t => {
+      if (filter==='all') return true;
+      if (filter==='pending') return !t.done;
+      if (filter==='done') return t.done;
+      return t.priority===filter;
+    });
+
+    document.getElementById('sTotal').textContent = tasks.length;
+    document.getElementById('sPending').textContent = tasks.filter(t=>!t.done).length;
+    document.getElementById('sDone').textContent = tasks.filter(t=>t.done).length;
+
+    const list = document.getElementById('taskList');
+    if (!filtered.length) {
+      list.innerHTML = '<div class="empty">[ no tasks here ]</div>';
+      return;
+    }
+
+    list.innerHTML = filtered.map(t => `
+      <div class="task-item ${t.done?'done':''}">
+        <div class="check ${t.done?'checked':''}" data-toggle="${t.id}">
+          ${t.done?`<svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="white" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>`:''}
+        </div>
+        <span class="task-text">${t.text}</span>
+        <span class="badge ${badgeClass(t.priority)}">${badgeLabel(t.priority)}</span>
+        <button class="del-btn" data-del="${t.id}">
+          <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('taskList').addEventListener('click', e => {
+    const toggle = e.target.closest('[data-toggle]');
+    const del = e.target.closest('[data-del]');
+    if (toggle) toggleTask(toggle.dataset.toggle);
+    if (del) deleteTask(del.dataset.del);
+  });
+
+  document.getElementById('addBtn').addEventListener('click', addTask);
+  document.getElementById('taskInput').addEventListener('keydown', e => { if(e.key==='Enter') addTask(); });
+
+  document.getElementById('filters').addEventListener('click', e => {
+    if (!e.target.dataset.filter) return;
+    document.querySelectorAll('.f-btn').forEach(b=>b.classList.remove('active'));
+    e.target.classList.add('active');
+    filter = e.target.dataset.filter;
+    render();
+  });
+
+  document.getElementById('clearDone').addEventListener('click', () => {
+    tasks.filter(t=>t.done).forEach(t => fetch(`${API}/${t.id}`, {method:'DELETE'}).catch(()=>{}));
+    tasks = tasks.filter(t=>!t.done);
+    render();
+  });
+
+  load();
+</script>
+</body>
+</html>

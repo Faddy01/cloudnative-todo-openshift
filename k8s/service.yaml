@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudtasks
+  namespace: fawad-dev
+  labels:
+    app: cloudtasks
+spec:
+  selector:
+    app: cloudtasks
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 5000
+  type: ClusterIP
