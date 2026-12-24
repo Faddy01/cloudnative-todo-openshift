@@ -154,10 +154,11 @@ The GitHub Actions workflow automatically:
 
 ## 📜 Certificate
 
-Built as a portfolio project after completing:
+I completed the Red Hat specialization **Cloud-Native Development with OpenShift and Kubernetes** (3 courses) on Coursera on April 17, 2026. This project was built for its course [Foundations of Red Hat Cloud-native Development](https://www.coursera.org/learn/foundations-of-red-hat-cloud-native-development).
 
-**[Foundations of Red Hat Cloud-native Development](https://www.coursera.org/learn/foundations-of-red-hat-cloud-native-development)**
-— Issued by Red Hat via Coursera, April 13, 2026
+[![Coursera specialization certificate](docs/certificate.png)](https://coursera.org/verify/specialization/6EMP6T6IS2XE)
+
+[Verify this certificate](https://coursera.org/verify/specialization/6EMP6T6IS2XE)
 
 ---
 
