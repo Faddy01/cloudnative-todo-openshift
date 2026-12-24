@@ -1,156 +1,76 @@
-# ☁️ CloudTasks — Cloud-Native To-Do App on OpenShift
+# ☁️ CloudTasks: Cloud-Native To-Do API on OpenShift
 
-> A fully containerized task management app demonstrating Red Hat Cloud-Native development principles. Built as a portfolio project for the **Foundations of Red Hat Cloud-native Development** (Coursera) course.
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.0-000000?logo=flask&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-multi--stage-2496ED?logo=docker&logoColor=white)
+![OpenShift](https://img.shields.io/badge/OpenShift-manifests-EE0000?logo=redhatopenshift&logoColor=white)
+![Status](https://img.shields.io/badge/status-learning%20project-orange)
 
----
+> A learning project built for the course **Foundations of Red Hat Cloud-native Development**: a small to-do API, packaged with Docker and described for OpenShift.
 
 ## 🏗️ Architecture
 
-```
-┌─────────────────────────────────────────────────┐
-│                  OpenShift Cluster               │
-│                                                 │
-│  ┌──────────┐    ┌──────────┐    ┌──────────┐  │
-│  │  Pod 1   │    │  Pod 2   │    │  Pod 3   │  │
-│  │ Flask App│    │ Flask App│    │ Flask App│  │
-│  └────┬─────┘    └────┬─────┘    └────┬─────┘  │
-│       └───────────────┼───────────────┘         │
-│                  ┌────┴─────┐                   │
-│                  │ Service  │                   │
-│                  └────┬─────┘                   │
-│                  ┌────┴─────┐                   │
-│                  │  Route   │ (TLS edge)         │
-│                  └────┬─────┘                   │
-└───────────────────────┼─────────────────────────┘
-                        │
-                   [ Internet ]
-```
+![CloudTasks architecture](docs/architecture.svg)
 
----
+Glowing boxes and moving lines show the request path defined in this repository. Dashed parts are missing or not verified.
 
-## 🚀 Tech Stack
+## ✅ Current status
 
-| Layer       | Technology                  |
-|-------------|-----------------------------|
-| Backend     | Python 3.12 + Flask         |
-| Frontend    | Vanilla HTML/CSS/JS         |
-| Container   | Docker (multi-stage build)  |
-| Orchestration | Kubernetes / OpenShift    |
-| Registry    | Quay.io                     |
-| CI/CD       | GitHub Actions              |
+| Area | State |
+|------|-------|
+| Flask REST API | 🟢 Works locally (`/health` and task list checked) |
+| Dockerfile | 🟢 Multi-stage, non-root user |
+| OpenShift manifests | 🟢 Deployment (3 replicas, health probes), Service, Route with TLS |
+| GitHub Actions workflow | 🟡 Written, run not verified |
+| Web page | 🔴 In `frontend/`, but the app does not serve it yet |
+| Database | ⚪ Not added: tasks are kept in memory, so each pod has its own list |
 
----
+## 🔌 API
 
-## 📁 Project Structure
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/health` | Health check |
+| `GET` | `/api/tasks` | List all tasks |
+| `POST` | `/api/tasks` | Create a task |
+| `PATCH` | `/api/tasks/:id` | Update a task |
+| `DELETE` | `/api/tasks/:id` | Delete a task |
 
-```
-cloudnative-todo-openshift/
-├── app/
-│   ├── main.py              # Flask REST API
-│   └── requirements.txt
-├── frontend/
-│   └── index.html           # Single-page UI
-├── k8s/
-│   ├── deployment.yaml      # Kubernetes Deployment (3 replicas)
-│   ├── service.yaml         # ClusterIP Service
-│   └── route.yaml           # OpenShift Route (TLS)
-├── .github/
-│   └── workflows/
-│       └── ci-cd.yml        # GitHub Actions pipeline
-├── Dockerfile               # Multi-stage build
-├── .gitignore
-└── README.md
-```
-
----
-
-## 🛠️ Local Development
+## 🛠️ Run locally
 
 ```bash
-# Clone the repo
-git clone https://github.com/YOUR_USERNAME/cloudnative-todo-openshift.git
+git clone https://github.com/Faddy01/cloudnative-todo-openshift.git
 cd cloudnative-todo-openshift
-
-# Install dependencies
-pip install -r app/requirements.txt
-
-# Run locally
-python app/main.py
-# App running at http://localhost:5000
-```
-
----
-
-## 🐳 Docker
-
-```bash
-# Build the image
 docker build -t cloudtasks .
-
-# Run the container
 docker run -p 5000:5000 cloudtasks
 
-# Visit http://localhost:5000
+# in a second terminal
+curl http://localhost:5000/health
+curl http://localhost:5000/api/tasks
 ```
-
----
 
 ## ☸️ Deploy to OpenShift
 
-### Prerequisites
-- OpenShift CLI (`oc`) installed
-- Logged in: `oc login --token=... --server=...`
-- Quay.io account
+1. Log in with `oc login` and create the project: `oc new-project fawad-dev`
+2. Push the image to Quay.io and set your username in `k8s/deployment.yaml`
+3. Apply the manifests: `oc apply -f k8s/`
 
-### Steps
+The workflow needs these GitHub secrets: `QUAY_USERNAME`, `QUAY_PASSWORD`, `OPENSHIFT_SERVER`, `OPENSHIFT_TOKEN`.
 
-```bash
-# 1. Create namespace
-oc new-project fawad-dev
+## 📁 Project structure
 
-# 2. Update image in k8s/deployment.yaml with your Quay.io username
+    app/                 Flask API
+    frontend/            web page (not served yet)
+    k8s/                 Deployment, Service, Route
+    .github/workflows/   CI/CD workflow
+    docs/                diagram and certificate
+    Dockerfile           multi-stage build
 
-# 3. Apply manifests
-oc apply -f k8s/deployment.yaml
-oc apply -f k8s/service.yaml
-oc apply -f k8s/route.yaml
+## 🗺️ Next steps
 
-# 4. Check status
-oc get pods -n fawad-dev
-oc get route -n fawad-dev
-```
-
----
-
-## ⚙️ CI/CD Pipeline
-
-The GitHub Actions workflow automatically:
-
-1. **On PR** → builds Docker image (no push)
-2. **On merge to main** → builds, tags, and pushes to Quay.io → deploys to OpenShift
-
-### Required GitHub Secrets
-
-| Secret               | Description                    |
-|----------------------|--------------------------------|
-| `QUAY_USERNAME`      | Your Quay.io username          |
-| `QUAY_PASSWORD`      | Your Quay.io password/token    |
-| `OPENSHIFT_SERVER`   | Your OpenShift cluster URL     |
-| `OPENSHIFT_TOKEN`    | Your OpenShift service account token |
-
----
-
-## 🔌 API Endpoints
-
-| Method   | Endpoint           | Description         |
-|----------|--------------------|---------------------|
-| `GET`    | `/health`          | Liveness check      |
-| `GET`    | `/api/tasks`       | List all tasks      |
-| `POST`   | `/api/tasks`       | Create a task       |
-| `PATCH`  | `/api/tasks/:id`   | Update a task       |
-| `DELETE` | `/api/tasks/:id`   | Delete a task       |
-
----
+- [ ] Serve the web page from Flask
+- [ ] Deploy again and check the pipeline
+- [ ] Add a database so all pods share the tasks
+- [ ] Add tests
 
 ## 📜 Certificate
 
@@ -160,8 +80,3 @@ I completed the Red Hat specialization **Cloud-Native Development with OpenShift
 
 [Verify this certificate](https://coursera.org/verify/specialization/6EMP6T6IS2XE)
 
----
-
-## 📄 License
-
-MIT
